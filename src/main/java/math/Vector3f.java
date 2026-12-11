@@ -84,6 +84,9 @@ public class Vector3f {
      */
     public Vector3f normalize() {
         float length = length();
+        if (length == 0f) {
+            return new Vector3f(0f, 0f, 0f);
+        }
         return divide(length);
     }
 
@@ -158,7 +161,7 @@ public class Vector3f {
     }
 
     /**
-     * Calculates the dot product of this vector with another vector.
+     * Calculates the cross product of this vector with another vector.
      *
      * @param other The other vector
      *

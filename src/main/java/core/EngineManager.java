@@ -1,32 +1,35 @@
 package core;
 
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWErrorCallback;
 import utils.Consts;
+
+import java.util.Objects;
 
 public class EngineManager {
     public static final long NANOSECOND = 1000000000L;
-    public static final float FRAMERATE = 1000;
+    public static final float FRAMERATE = 1000.0f;
 
-    public static int fps;
-    private static float frametime = 1.0f / FRAMERATE;
+    private static final double FRAME_TIME = 1.0 / FRAMERATE;
+    private static final double MAX_FRAME_DELTA = 0.25;
+    private static final int MAX_UPDATES_PER_FRAME = 10;
 
+    private int fps;
     private boolean isRunning;
 
-    private WindowManager window;
-    private GLFWErrorCallback errorCallback;
+    private final WindowManager window;
 
-    private void init() throws Exception {
-        GLFW.glfwSetErrorCallback(errorCallback = GLFWErrorCallback.createPrint(System.err));
-        window = Launcher.getWindow();
+    public EngineManager(WindowManager window) {
+        this.window = Objects.requireNonNull(window, "window must not be null");
+    }
+
+    private void init() {
         window.init();
     }
 
-    public void start() throws Exception {
-        init();
+    public void start() {
         if (isRunning) {
             return;
         }
+        init();
         run();
     }
 
@@ -37,23 +40,31 @@ public class EngineManager {
         long lastTime = System.nanoTime();
         double unprocessedTime = 0;
 
-        while (isRunning) {
-            boolean render = false;
-            long startTime = System.nanoTime();
-            long passedTime = startTime - lastTime;
-            lastTime = startTime;
+        try {
+            while (isRunning) {
+                boolean render = false;
+                long startTime = System.nanoTime();
+                long passedTime = startTime - lastTime;
+                lastTime = startTime;
 
-            unprocessedTime += passedTime / (double)  NANOSECOND;
-            frameCounter +=  passedTime;
+                double deltaSeconds = Math.min(passedTime / (double) NANOSECOND, MAX_FRAME_DELTA);
+                unprocessedTime += deltaSeconds;
+                frameCounter += passedTime;
 
-            input();
-
-            while (unprocessedTime > frametime) {
-                render = true;
-                unprocessedTime -= frametime;
-
+                window.pollEvents();
                 if (window.windowShouldClose()) {
                     stop();
+                    break;
+                }
+
+                input();
+
+                int updates = 0;
+                while (unprocessedTime >= FRAME_TIME && updates < MAX_UPDATES_PER_FRAME) {
+                    update();
+                    unprocessedTime -= FRAME_TIME;
+                    render = true;
+                    updates++;
                 }
 
                 if (frameCounter >= NANOSECOND) {
@@ -62,16 +73,18 @@ public class EngineManager {
                     frames = 0;
                     frameCounter = 0;
                 }
-            }
 
-            if (render) {
-                update();
-                render();
-                frames++;
+                if (render) {
+                    render();
+                    frames++;
+                } else {
+                    Thread.onSpinWait();
+                }
             }
+        } finally {
+            isRunning = false;
+            cleanup();
         }
-
-        cleanup();
     }
 
     private void stop() {
@@ -95,15 +108,13 @@ public class EngineManager {
 
     private void cleanup() {
         window.cleanup();
-        errorCallback.free();
-        GLFW.glfwTerminate();
     }
 
-    public static int getFps() {
+    public int getFps() {
         return fps;
     }
 
-    public static  void setFps(int fps) {
-        EngineManager.fps = fps;
+    private void setFps(int fps) {
+        this.fps = fps;
     }
 }

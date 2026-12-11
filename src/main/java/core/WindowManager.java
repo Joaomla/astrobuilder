@@ -80,6 +80,7 @@ public class WindowManager implements AutoCloseable {
             this.resize = true;
             if (fbWidth > 0 && fbHeight > 0) {
                 GL11.glViewport(0, 0, fbWidth, fbHeight);
+                updateProjectionMatrix();
             }
         });
 
@@ -126,10 +127,13 @@ public class WindowManager implements AutoCloseable {
         updateProjectionMatrix();
     }
 
-    public void update() {
-        long handle = requireWindow();
-        GLFW.glfwSwapBuffers(handle);
+    public void pollEvents() {
+        requireWindow();
         GLFW.glfwPollEvents();
+    }
+
+    public void update() {
+        GLFW.glfwSwapBuffers(requireWindow());
     }
 
     public void cleanup() {

@@ -88,6 +88,9 @@ public class Vector4f {
      */
     public Vector4f normalize() {
         float length = length();
+        if (length == 0f) {
+            return new Vector4f(0f, 0f, 0f, 0f);
+        }
         return divide(length);
     }
 

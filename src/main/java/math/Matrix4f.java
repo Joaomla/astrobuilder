@@ -406,8 +406,12 @@ public class Matrix4f {
         float c = (float) Math.cos(Math.toRadians(angle));
         float s = (float) Math.sin(Math.toRadians(angle));
         Vector3f vec = new Vector3f(x, y, z);
-        if (vec.length() != 1f) {
-            vec = vec.normalize();
+        float length = vec.length();
+        if (length == 0f) {
+            return rotation;
+        }
+        if (length != 1f) {
+            vec = vec.divide(length);
             x = vec.x;
             y = vec.y;
             z = vec.z;

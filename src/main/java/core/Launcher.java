@@ -4,23 +4,19 @@ import utils.Consts;
 
 public class Launcher {
 
-    private static WindowManager window;
-    private static EngineManager engine;
-
     public static void main(String[] args) {
-        try (WindowManager newWindow = new WindowManager(Consts.TITLE, 1600, 900, false)) {
-            window = newWindow;
-            engine = new EngineManager();
-
+        boolean failed = false;
+        try (WindowManager window = new WindowManager(Consts.TITLE, 1600, 900, false)) {
+            EngineManager engine = new EngineManager(window);
             try {
                 engine.start();
             } catch (Exception e) {
+                failed = true;
                 e.printStackTrace();
             }
         }
-    }
-
-    public static WindowManager getWindow() {
-        return window;
+        if (failed) {
+            System.exit(1);
+        }
     }
 }
